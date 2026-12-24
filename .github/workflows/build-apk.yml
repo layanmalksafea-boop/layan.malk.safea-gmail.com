@@ -1,0 +1,113 @@
+name: Build & Release Pixo_GI.apk
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-release-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Accept Android SDK Licenses
+        run: |
+          if [ -d "$ANDROID_HOME/cmdline-tools" ]; then
+            yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          fi
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Validate Release Signing Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$STORE_PASSWORD" ] || [ -z "$KEY_PASSWORD" ]; then
+            echo "::error::Missing required GitHub Secrets for signing Pixo_GI.apk."
+            echo "Add these secrets under Settings -> Secrets and variables -> Actions:"
+            echo "  - RELEASE_KEYSTORE_BASE64 (base64 of keystore with key alias 'upload')"
+            echo "  - KEYSTORE_PASSWORD"
+            echo "  - KEY_PASSWORD"
+            exit 1
+          fi
+
+      - name: Decode Release Keystore from Secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        run: |
+          echo "$KEYSTORE_BASE64" | tr -d '\n\r ' | base64 -d > my-upload-key.jks
+          echo "KEYSTORE_PATH=$GITHUB_WORKSPACE/my-upload-key.jks" >> "$GITHUB_ENV"
+
+      - name: Restore google-services.json from Secrets (optional)
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          fi
+
+      - name: Build Signed Release APK (v2 Signature)
+        env:
+          STORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease --no-daemon
+
+      - name: Package Pixo_GI.apk & Generate SHA-256 Checksum
+        run: |
+          APK_SOURCE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          if [ -z "$APK_SOURCE" ]; then
+            echo "::error::Release APK not found!"
+            exit 1
+          fi
+          cp "$APK_SOURCE" Pixo_GI.apk
+          sha256sum Pixo_GI.apk > Pixo_GI.apk.sha256
+          ls -lh Pixo_GI.apk
+          cat Pixo_GI.apk.sha256
+
+      - name: Verify APK Signature Scheme v2
+        run: |
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name "apksigner" | sort -V | tail -n 1)
+          if [ -n "$APKSIGNER" ]; then
+            "$APKSIGNER" verify --verbose --print-certs Pixo_GI.apk
+          fi
+
+      - name: Upload Pixo_GI.apk Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Pixo_GI-release-apk
+          path: |
+            Pixo_GI.apk
+            Pixo_GI.apk.sha256
+
+      - name: Publish to GitHub Releases
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            Pixo_GI.apk
+            Pixo_GI.apk.sha256
+          body: |
+            ## Pixo GI — إصدار رسمي
+            - ملف التثبيت المباشر: `Pixo_GI.apk`
+            - رابط التحميل المباشر الدائم: https://github.com/layanmalksafea-boop/Pixo.gi/releases/latest/download/Pixo_GI.apk
+            - معرّف الحزمة: `com.aistudio.aivideocreator.vdxqtr`
+            - التوقيع: APK Signature Scheme v2
+            - بصمة التحقق SHA-256 مرفقة في `Pixo_GI.apk.sha256`

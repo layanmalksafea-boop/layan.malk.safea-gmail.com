@@ -1,0 +1,26 @@
+<resources>
+    <string name="app_name">Pixo GI</string>
+    <string name="app_name_ar">بكسو جي</string>
+    <string name="nav_studio">الاستوديو</string>
+    <string name="nav_series">السلاسل</string>
+    <string name="nav_characters">الشخصيات</string>
+    <string name="nav_templates">القوالب</string>
+    <string name="nav_audio">الصوت</string>
+    <string name="nav_settings">الإعدادات</string>
+    <string name="drawer_video_editor">تعديل الفيديو بـ GI</string>
+    <string name="drawer_image_studio">استوديو الصور</string>
+    <string name="drawer_series_maker">صانع المسلسلات</string>
+    <string name="drawer_doc_maker">صانع الوثائقيات</string>
+    <string name="drawer_character_designer">مصمم الشخصيات</string>
+    <string name="drawer_export_history">تاريخ التصدير</string>
+    <string name="drawer_saved_projects">المشاريع المحفوظة</string>
+    <string name="privacy_badge">محلي مشفّر AES-256 • بلا علامة مائية</string>
+    <string name="action_generate_gi">توليد بالذكاء GI</string>
+    <string name="action_export_apk">حفظ ومشاركة Pixo_GI.apk</string>
+    <string name="action_open_editor">فتح في المحرر</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_redo">إعادة</string>
+    <string name="action_import_media">استيراد وسائط</string>
+    <string name="action_import_text">استيراد نص</string>
+    <string name="action_move_to_timeline">تحريك إلى مشهد (Timeline)</string>
+</resources>

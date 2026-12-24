@@ -1,0 +1,6 @@
+{
+  "name": "Pixo GI",
+  "description": "استوديو صناعة الفيديو والصور بالذكاء الاصطناعي جي آي (GI) بخصوصية محلية كاملة",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
